@@ -1,0 +1,1 @@
+{ "name": "cobblestone-shorts", "private": true, "type": "module", "dependencies": { "three": "0.188.0", "puppeteer-core": "26.3.0", "@fontsource/bangers": "6.0.1", "@fontsource/luckiest-guy": "6.0.0", "@fontsource/pixelify-sans": "6.0.0", "@fontsource/jersey-10": "6.0.0", "@fontsource/silkscreen": "6.0.0" } }

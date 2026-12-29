@@ -1,0 +1,18 @@
+node_modules/
+__pycache__/
+# Working files and finished videos
+cobblestone-kit/work/
+videos/
+# Minecraft's own files and music: never put these in this repository
+cobblestone-kit/x
+cobblestone-kit/snd
+cobblestone-kit/skin.png
+music
+*.ogg
+*.mp3
+*.jar
+*.zip
+# Rendered pictures, which show Minecraft's textures
+cobblestone-kit/golden/
+cobblestone-kit/golden-world/
+/thumbnails/

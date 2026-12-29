@@ -1,0 +1,28 @@
+// Thumbnails for "You're an Old Dog but Steve Got a New Puppy...". node thumbnails/make.mjs old-dog
+import * as THREE from 'three'; import * as M from '../engine/mc.js'; import { mob } from '../engine/mobs.js'; import { crouch } from '../engine/life.js'; import { buildHome, paint, bedAct, glass } from '../engine/places.js'; import { Studio, LIGHT, dress, bend, W, H } from './studio.js';
+let st; const A = {}, WD = {}, HOT = {};
+async function home(view) { const w = WD[view] = buildHome(view); paint(w); if (view === 'inside') bedAct(w, 0, w.home.dogBed).forEach(a => w.set(a.x, a.y, a.z, a.n)); if (view === 'front') for (const y of [0, 1]) w.set(-2, y, -7, 'air'); /* the barrel would stand in front of the old dog in number 3 */ await w.prepare(['torch']); w.light(); w.build(); w.group.visible = false; return w; }
+const dye = (mat, color) => { const c = new THREE.Color(color); mat.uniforms.dye = { value: new THREE.Vector3(c.r, c.g, c.b) }; mat.fragmentShader = mat.fragmentShader.replace('uniform sampler2D map;', 'uniform sampler2D map; uniform vec3 dye;').replace('vec3 k=', 't.rgb*=dye; vec3 k='); };
+export async function init() {
+  st = new Studio(); await st.load(); await home('inside'); await home('front'); glass();
+  A.dog = await mob('wolf'); A.dog.mat.uniforms.map.value = await M.texture('entity/wolf/wolf_tame'); A.dog.tame = true; dye(A.dog.skins[1], '#B02E26'); A.pup = await mob('wolf_baby'); A.pup.tame = true; dye(A.pup.skins[1], '#3AB3DA'); A.steve = new M.Player(await M.texture('/skin.png')); A.beef = await M.flatItem('cooked_beef'); A.steve.hold(A.beef, A.beef.userData.display); A.heart = await M.image('particle/heart'); for (const k of ['dog', 'pup', 'steve']) dress(A[k].root);
+}
+const wolf = (m, p, yaw, { sit, lie, beg = 0, look = 0, pitch = 0, health = 1, ...o } = {}) => { Object.assign(m, { sit, lie, beg, health }); m.place(p, yaw, 1); m.pose({ bodyYaw: yaw, headYaw: yaw + look, pitch, ...o }); return m.root; };
+const steve = (p, yaw, { look = 0, pitch = 0, duck = 0, item = true, ...o } = {}) => { const s = A.steve; s.held = item; s.hand.visible = item; s.root.rotation.set(0, 0, 0); s.place(p, yaw, 1); s.pose({ pos: 0, speed: 0, age: 0, headYaw: yaw + look, bodyYaw: yaw, pitch, swing: 0, ...o }); if (duck) crouch(s, duck); return s.root; };
+const hearts = l => { for (const [x, y, s, a = 1] of l) { st.g.save(); st.g.imageSmoothingEnabled = false; st.g.globalAlpha = a; st.shade(16, .5); st.g.drawImage(A.heart, x - s / 2, y - s / 2, s, s); st.g.restore(); } };
+// white fur burns out fast: less light than for other mobs
+const FUR = { ...LIGHT.torch, k: .6, e: .3, fill: [0, .24], sun: '#ffe6c4' }, FURDAY = { ...LIGHT.day, k: .5, e: .2, fill: [0, .14] };
+export const shots = {
+  /* close to the dog that made the channel big: at home, head tilted, a yellow line; but the steak goes to somebody else */
+  1: async () => { st.world(WD.inside); st.time(3500); st.camera([.9, .95, 1.6], [.3, .75, -3], 40);
+    const d = wolf(A.dog, [-.28, .02, -.75], -24, { sit: true, beg: .85, pitch: 6 }), s = steve([2.1, 0, -2.4], 80, { pitch: 30, duck: 1 }), p = wolf(A.pup, [1.0, 0, -2.3], -80, { sit: true, pitch: -20 });
+    st.back({ focus: 2.4, blur: 13, shadow: { light: 'torch', roots: [d, s, p], middle: [.8, .5, -1.6], size: 3, y: .07 } }); st.grade('brightness(.85)'); st.layer([s, p], { light: FUR, blur: 2.5, middle: [1.5, .7, -2.5] }); st.vignette(.35); st.layer([d], { light: FUR, middle: [-.28, .5, -.75], size: 1.5 }); hearts([[1290, 420, 80], [1395, 340, 58], [1210, 350, 46]]); st.logo(300, 190, 480); st.chatLine([['<Steve> ', '#55FFFF'], ['Good boy!', '#FFFFFF']]); return st.cv; },
+  /* big and simple: the puppy wants to play, the old dog gives him a look */
+  2: async () => { st.world(WD.front); st.time(5000); st.camera([.42, .72, 3.6], [.42, .6, 0], 27);
+    const d = wolf(A.dog, [.3, 0, .5], -14, { sit: true, pitch: 10, look: -36, health: .4 }), p = wolf(A.pup, [1.22, 0, .55], 20, { sit: true, beg: .9, pitch: -8 });
+    st.back({ focus: 2.8, blur: 17, shadow: { light: 'day', roots: [d, p], middle: [.6, .5, .8], size: 2 } }); st.grade('brightness(.82) saturate(1.1)'); st.vignette(.3); st.layer([d, p], { light: FURDAY, middle: [.6, .5, .8], size: 1.6 }); st.logo(320, 200, 520); st.say("THAT'S", 330, 555, 165, { rot: -3 }); st.say('YOU', 340, 705, 165, { rot: -3 }); st.arrow([545, 760], [735, 660], { bend: 45 }); return st.cv; },
+  /* the saddest moment, seen from inside: Steve sleeps, the puppy lies on the old dog's straw bed, the old dog looks in through the window */
+  3: async () => { st.world(WD.front); st.time(13500); st.camera([-1.35, .98, -10.6], [-.3, .66, -4.1], 17);
+    const d = wolf(A.dog, [-.34, -.08, -3.68], 170, { sit: true, beg: .45, pitch: 0, health: .3 }), p = wolf(A.pup, [-.24, .3, -6.65], 160, { lie: true, pitch: 2, beg: .3 });
+    const s = steve([.5, .6825, -6.05], 180, { item: false }); s.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, -1), new THREE.Vector3(0, -1, 0)));
+    st.back({ focus: 4.6, blur: 9 }); st.grade('brightness(.85)'); { const q = st.g.createLinearGradient(1230, 0, 1500, 0); q.addColorStop(0, 'rgba(8,5,3,0)'); q.addColorStop(1, 'rgba(8,5,3,.55)'); st.g.fillStyle = q; st.g.fillRect(1230, 0, W, H); } /* the books stay quiet */ st.layer([d], { light: FUR, behind: true, middle: [-.5, .5, -3.9], size: 1.5 }); st.vignette(.4); st.layer([s, p], { light: FUR, behind: true, blur: 1.4, filter: 'brightness(.78)', middle: [0, .6, -6.8] }); st.logo(300, 185, 470); st.say('YOU', 1390, 175, 190, { rot: 3 }); st.arrow([1370, 290], [1180, 475], { bend: -50 }); return st.cv; } };
